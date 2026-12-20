@@ -1965,9 +1965,9 @@ UINT RdpServerMock::_gfx_caps_advertise(
 	RdpgfxServerContext *context, const RDPGFX_CAPS_ADVERTISE_PDU *pdu) {
 	RdpServerMock *mock = (RdpServerMock *)context->custom;
 
-	/* newest-to-oldest baseline versions understood here; no codec-specific flags are ever set
-	 * since this implementation only ever sends RDPGFX_CODECID_UNCOMPRESSED, so none of the
-	 * AVC/thinclient/smallcache capability flags need negotiating */
+	/* newest-to-oldest baseline versions understood here; no codec flags are ever set since
+	 * this implementation only ever sends RDPGFX_CODECID_UNCOMPRESSED. The cache flags the
+	 * client asked for are confirmed back: FreeRDP clients drop the channel otherwise */
 	static const UINT32 kSupportedVersions[] = {
 		RDPGFX_CAPVERSION_107,
 		RDPGFX_CAPVERSION_106,
@@ -1989,7 +1989,8 @@ UINT RdpServerMock::_gfx_caps_advertise(
 			RDPGFX_CAPSET capsSet = {};
 			capsSet.version = version;
 			capsSet.length = 4; /* just the flags DWORD, no version-specific payload */
-			capsSet.flags = 0;
+			capsSet.flags = pdu->capsSets[i].flags &
+				(RDPGFX_CAPS_FLAG_SMALL_CACHE | RDPGFX_CAPS_FLAG_THINCLIENT);
 
 			RDPGFX_CAPS_CONFIRM_PDU confirm = {};
 			confirm.capsSet = &capsSet;
